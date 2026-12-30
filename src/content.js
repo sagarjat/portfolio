@@ -1,6 +1,5 @@
 import { Cloud, GitPullRequest, Boxes, Bot, Printer, ShoppingBag, AudioLines, Radio } from 'lucide-react'
 
-export const email = 'contact@example.invalid'
 
 export const services = [
   {

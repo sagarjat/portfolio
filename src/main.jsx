@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, ArrowUpRight, Check, Copy, Mail, Menu, Plus, X } fr
 import { FaAws } from 'react-icons/fa'
 import { SiDocker, SiGooglecloud, SiKubernetes, SiTerraform } from 'react-icons/si'
 import { VscAzure } from 'react-icons/vsc'
-import { credentials, email, projects, services } from './content'
+import { credentials, projects, services } from './content'
 import '@fontsource-variable/inter/index.css'
 import './style.css'
 
@@ -156,35 +156,51 @@ function About() {
   </section>
 }
 
+// Discourages simple crawlers. A public browser can still recover the address.
+// The Gmail tag lets the owner identify inquiries originating from this site.
+function portfolioAddress() {
+  return atob('c2FnYXJqYXQ0MTIx') + '+portfolio' + atob('QGdtYWlsLmNvbQ==')
+}
+
 function Email() {
-  const [state, setState] = useState('Copy email')
+  const [email, setEmail] = useState('')
+  const [state, setState] = useState('')
   useEffect(() => {
-    if (state === 'Copy email') return
-    const id = setTimeout(() => setState('Copy email'), 2500)
-    return () => clearTimeout(id)
-  }, [state])
+    if (!email) return
+    const timer = setTimeout(() => { setEmail(''); setState('') }, 60000)
+    return () => clearTimeout(timer)
+  }, [email])
   async function copy() {
     try {
       await navigator.clipboard.writeText(email)
       setState('Email copied')
     } catch { setState('Select the address to copy it') }
   }
+  if (!email) return <button className="show-email" type="button"
+    onClick={event => { if (event.nativeEvent.isTrusted) setEmail(portfolioAddress()) }}>
+    <Mail /> Show email address
+  </button>
   return <div className="email">
-    <a href={'mailto:' + email}>{email}</a>
+    <span className="address">{email}</span>
     <button type="button" aria-label="Copy email address" onClick={copy} title="Copy email">
       {state === 'Email copied' ? <Check /> : <Copy />}
     </button>
-    <span role="status">{state !== 'Copy email' ? state : ''}</span>
+    <span role="status">{state}</span>
   </div>
 }
 
 function Inquiry({ dialog, service }) {
   const [topic, setTopic] = useState(service.topic)
+  const [visible, setVisible] = useState(false)
   const [brief, setBrief] = useState('')
   useEffect(() => setTopic(service.topic), [service])
-  const subject = encodeURIComponent('Project inquiry · ' + topic)
-  const body = encodeURIComponent('Hi Sagar,\n\n' + brief.trim() + '\n\nThanks!')
-  return <dialog ref={dialog} aria-labelledby="form-title"
+  function draft(event) {
+    if (!event.nativeEvent.isTrusted) return
+    const subject = encodeURIComponent('Project inquiry · ' + topic)
+    const body = encodeURIComponent('Hi Sagar,\n\n' + brief.trim().toWellFormed() + '\n\nThanks!')
+    window.location.href = 'mailto:' + portfolioAddress() + '?subject=' + subject + '&body=' + body
+  }
+  return <dialog ref={dialog} onClose={() => { setBrief(''); setVisible(false) }} onFocusCapture={() => setVisible(true)} aria-labelledby="form-title"
     onClick={e => { if (e.target === dialog.current) dialog.current.close() }}>
     <div className="inquiry">
       <button className="close" type="button" aria-label="Close" onClick={() => dialog.current.close()}><X /></button>
@@ -198,11 +214,11 @@ function Inquiry({ dialog, service }) {
       <label htmlFor="brief">Project details</label>
       <textarea id="brief" placeholder="Tell me about your current setup, what you want to change, and your timeline." rows="5" maxLength={600}
         value={brief} onChange={event => setBrief(event.target.value)} />
-      <a className="button primary" href={'mailto:' + email + '?subject=' + subject + '&body=' + body}>
+      <button className="button primary" type="button" onClick={draft}>
         Open email draft <Mail />
-      </a>
-      <p className="hint">Review and send in your email app, or email me directly.</p>
-      <Email />
+      </button>
+      <p className="hint">Review and send in your email app. Leave out passwords and access keys.</p>
+      {visible && <Email />}
     </div>
   </dialog>
 }
